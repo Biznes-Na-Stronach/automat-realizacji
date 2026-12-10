@@ -311,9 +311,9 @@ function Ustawienia({ supabase, sesja }) {
       <p className="pod">Raz, przy instalacji. Adresy poniżej kopiujesz do Fathoma i Slacka, klucze od nich wklejasz tutaj.</p>
       <div className="karta">
         <h2>1. Adresy do skopiowania</h2>
-        <label>Fathom → webhook (Destination URL)</label><Kopiuj tekst={`${adres}/api/fathom`} />
-        <label>Slack → aplikacja „From a manifest” (JSON)</label><Kopiuj tekst={manifest} etykieta="manifest aplikacji Slack (JSON)" />
-        <label>Claude → treść zadania w chmurze</label><Kopiuj tekst={PROMPT_ZADANIA} etykieta="prompt zadania „Agent realizacji”" />
+        <label>Fathom → webhook <small>(Destination URL)</small></label><Kopiuj tekst={`${adres}/api/fathom`} />
+        <label>Slack → aplikacja <small>(Create New App → From a manifest → JSON)</small></label><Kopiuj tekst={manifest} etykieta="manifest aplikacji Slack (JSON)" />
+        <label>Claude → treść zadania <small>(zadanie w chmurze „Agent realizacji”)</small></label><Kopiuj tekst={PROMPT_ZADANIA} etykieta="prompt zadania „Agent realizacji”" />
       </div>
       <form className="karta" onSubmit={zapisz}>
         <h2>2. Klucze</h2>
