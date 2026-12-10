@@ -279,7 +279,7 @@ const POLA = [
   ['slack_sekret', 'Slack: Signing Secret', ''],
   ['slack_kanal', 'Slack: ID kanału', 'np. C07ABCDEF12'],
   ['fathom_sekret', 'Fathom: sekret webhooka', 'whsec_…'],
-  ['claude_url', 'Claude: adres wyzwalacza zadania', 'https://api.anthropic.com/v1/claude_code/routines/…/fire'],
+  ['claude_url', 'Claude: adres albo ID wyzwalacza', 'https://api.anthropic.com/v1/claude_code/routines/…/fire albo trig_…'],
   ['claude_token', 'Claude: token wyzwalacza', ''],
 ]
 

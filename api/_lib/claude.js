@@ -2,7 +2,10 @@
 // Sesja liczy się do limitów Twojego planu Claude (Pro/Max) — to nie jest płatne API.
 export async function uruchomAgenta(ust, dane) {
   if (!ust.claude_url || !ust.claude_token) throw new Error('Brak adresu albo tokenu zadania Claude w Ustawieniach panelu')
-  const r = await fetch(ust.claude_url.trim(), {
+  // Wystarczy samo ID wyzwalacza (np. trig_…) — pełny adres panel zbuduje sam.
+  const surowy = ust.claude_url.trim()
+  const adres = /^https?:\/\//.test(surowy) ? surowy : `https://api.anthropic.com/v1/claude_code/routines/${surowy}/fire`
+  const r = await fetch(adres, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${ust.claude_token.trim()}`,
