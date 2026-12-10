@@ -2,7 +2,8 @@
 import { createClient } from '@supabase/supabase-js'
 
 // Nazwy zmiennych: ręcznie wpisane w Vercelu albo dodane przez integrację Supabase ↔ Vercel.
-export const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+// Adres bazy bez ukośnika i /rest/v1 na końcu — inaczej logowanie zwraca „Invalid path specified in request URL”.
+export const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/(rest|auth)\/v1$/, '') || undefined
 export const KLUCZ_PUBLICZNY = process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 const KLUCZ_SERWISOWY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY
