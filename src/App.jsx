@@ -183,7 +183,9 @@ function Projekt({ supabase, sesja, id }) {
     e.preventDefault()
     const { error } = await supabase.from('materialy').insert({ projekt_id: id, rodzaj: nowy.rodzaj, tytul: nowy.tytul || null, tresc: nowy.tresc, zrodlo: 'recznie' })
     if (error) return setKomunikat({ blad: error.message })
+    const startuj = nowy.rodzaj === 'warsztat' || nowy.rodzaj === 'sprint'
     setNowy({ rodzaj: 'warsztat', tytul: '', tresc: '' }); setDodaj(false); wczytaj()
+    if (startuj) uruchom() // jak po nagraniu z Fathoma: warsztat albo sprint od razu budzi agenta
   }
 
   if (!p) return null
@@ -223,6 +225,12 @@ function Projekt({ supabase, sesja, id }) {
               <h2 style={{ margin: 0 }}>Materiały</h2>
               <button className="jasny" onClick={() => setDodaj(!dodaj)}>{dodaj ? 'Zamknij' : 'Dodaj transkrypcję ręcznie'}</button>
             </div>
+            {!mat.length && !dodaj && (
+              <div className="info" style={{ marginTop: 12 }}>
+                Zacznij od transkrypcji warsztatu wstępnego. Przyjdzie sama z Fathoma, jeśli spotkanie ma tytuł z numerem {p.numer} — albo wklej ją teraz.
+                <div style={{ marginTop: 8 }}><button onClick={() => setDodaj(true)}>Wklej transkrypcję warsztatu</button></div>
+              </div>
+            )}
             {dodaj && (
               <form onSubmit={zapiszMaterial}>
                 <div className="dwie">
@@ -231,7 +239,7 @@ function Projekt({ supabase, sesja, id }) {
                   <div><label>Tytuł</label><input value={nowy.tytul} onChange={(e) => setNowy({ ...nowy, tytul: e.target.value })} /></div>
                 </div>
                 <label>Treść</label><textarea required value={nowy.tresc} onChange={(e) => setNowy({ ...nowy, tresc: e.target.value })} />
-                <p><button>Zapisz</button></p>
+                <p><button>{nowy.rodzaj === 'warsztat' || nowy.rodzaj === 'sprint' ? 'Zapisz i uruchom agenta' : 'Zapisz'}</button></p>
               </form>
             )}
             <ul className="lista">
