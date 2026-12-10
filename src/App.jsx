@@ -8,6 +8,7 @@ const ETAPY = {
   do_budowy: ['Gotowe do budowy', 'gotowe'],
   sprint_do_akceptacji: ['Poprawki do potwierdzenia', 'akcja'],
   poprawki_do_wprowadzenia: ['Poprawki do wprowadzenia', 'gotowe'],
+  opublikowana: ['Strona opublikowana', 'gotowe'],
 }
 const Etap = ({ e }) => { const [n, k] = ETAPY[e] || [e, '']; return <span className={'etap ' + k}>{n}</span> }
 
@@ -250,6 +251,7 @@ function Projekt({ supabase, sesja, id }) {
         </div>
 
         <div>
+          <Publikacja supabase={supabase} p={p} odswiez={wczytaj} />
           <Zdjecia supabase={supabase} id={id} />
           <div className="karta">
             <h2>Tytuły spotkań w kalendarzu</h2>
@@ -364,6 +366,30 @@ function Zdjecia({ supabase, id }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginTop: 10 }}>
         {pliki.map((f) => <img key={f.name} src={url(f.name)} alt={f.name} title={f.name} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 6 }} />)}
       </div>
+    </div>
+  )
+}
+
+function Publikacja({ supabase, p, odswiez }) {
+  const [domena, setDomena] = useState(p.domena || ''), [info, setInfo] = useState('')
+  const adres = `${window.location.origin}/s/${p.id}/`
+  async function zapisz(e) {
+    e.preventDefault()
+    const d = domena.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '') || null
+    const { error } = await supabase.from('projekty').update({ domena: d }).eq('id', p.id)
+    setInfo(error ? error.message : 'Zapisane.'); odswiez()
+  }
+  return (
+    <div className="karta">
+      <h2>Strona na Vercelu</h2>
+      {p.opublikowano
+        ? <p className="male">Opublikowana {new Date(p.opublikowano).toLocaleString('pl-PL')}. Adres roboczy: <a href={adres} target="_blank" rel="noreferrer">{adres}</a></p>
+        : <p className="male">Agent opublikuje stronę, gdy odpiszesz „OK” na projekt. Będzie pod adresem {adres}</p>}
+      <form onSubmit={zapisz}>
+        <label>Domena klienta <small>— po podpięciu w Vercelu (Settings → Domains)</small></label>
+        <div className="wiersz"><input style={{ flex: 1 }} value={domena} onChange={(e) => setDomena(e.target.value)} placeholder="np. firma-klienta.pl" /><button>Zapisz</button></div>
+        {info && <p className="male">{info}</p>}
+      </form>
     </div>
   )
 }

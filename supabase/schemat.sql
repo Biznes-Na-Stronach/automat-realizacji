@@ -208,3 +208,49 @@ end $$;
 drop trigger if exists wiadomosci_na_slacka on public.wiadomosci;
 create trigger wiadomosci_na_slacka after insert on public.wiadomosci
   for each row execute function public.wyslij_na_slacka();
+
+-- ---------------------------------------------------------------------
+-- Publikacja na Vercelu: strona klienta serwowana z bazy przez panel
+-- (adres panel/s/<numer>/ albo domena klienta podpięta w Vercelu)
+-- ---------------------------------------------------------------------
+alter table public.projekty add column if not exists domena text unique;
+alter table public.projekty add column if not exists opublikowano timestamptz;
+
+create table if not exists public.strony (
+  projekt_id bigint not null references public.projekty(id) on delete cascade,
+  sciezka text not null,            -- '' = strona główna, 'oferta', 'kontakt'…
+  html text not null,
+  zaktualizowano timestamptz not null default now(),
+  primary key (projekt_id, sciezka)
+);
+create table if not exists public.zgloszenia (
+  id bigint generated always as identity primary key,
+  projekt_id bigint references public.projekty(id) on delete cascade,
+  dane jsonb not null,
+  utworzono timestamptz not null default now()
+);
+alter table public.strony enable row level security;
+alter table public.zgloszenia enable row level security;
+revoke all on public.strony, public.zgloszenia from anon;
+drop policy if exists wlasciciel_wszystko on public.strony;
+create policy wlasciciel_wszystko on public.strony for all to authenticated using (public.jestem_wlascicielem()) with check (public.jestem_wlascicielem());
+drop policy if exists wlasciciel_wszystko on public.zgloszenia;
+create policy wlasciciel_wszystko on public.zgloszenia for all to authenticated using (public.jestem_wlascicielem()) with check (public.jestem_wlascicielem());
+
+-- Publikuje najnowsze wersje: strona-glowna → '/', podstrona-<adres> → '/<adres>'
+create or replace function public.agent_opublikuj(p_projekt bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.strony(projekt_id, sciezka, html, zaktualizowano)
+  select distinct on (w.rodzaj) p_projekt,
+    case when w.rodzaj = 'strona-glowna' then '' else lower(substr(w.rodzaj, 11)) end,
+    w.html, now()
+  from public.wyniki w
+  where w.projekt_id = p_projekt and w.html is not null
+    and (w.rodzaj = 'strona-glowna' or w.rodzaj like 'podstrona-%')
+  order by w.rodzaj, w.utworzono desc
+  on conflict (projekt_id, sciezka) do update set html = excluded.html, zaktualizowano = now();
+  update public.projekty set opublikowano = now() where id = p_projekt;
+  return jsonb_build_object('adresy', (select jsonb_agg('/' || sciezka order by sciezka) from public.strony where projekt_id = p_projekt));
+end $$;
+revoke all on function public.agent_opublikuj(bigint) from public, anon, authenticated;

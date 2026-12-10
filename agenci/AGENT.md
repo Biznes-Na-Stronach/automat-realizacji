@@ -28,6 +28,7 @@ i napisz w ostatniej odpowiedzi, czego brakuje (wykonawca zobaczy to w podglądz
 | Wiadomość do wykonawcy (Slack) | `select public.agent_wiadomosc(N, $w1$…$w1$);` |
 | Wiadomość bez projektu | `select public.agent_wiadomosc_ogolna($w1$…$w1$);` |
 | Etap projektu | `select public.agent_etap(N, 'etap');` |
+| Publikacja strony na Vercelu | `select public.agent_opublikuj(N);` (publikuje najnowsze `strona-glowna` i `podstrona-…`) |
 
 Długie teksty zawsze w cudzysłowie dolarowym z unikalnym znacznikiem (`$t1$…$t1$`, `$h1$…$h1$`), którego nie ma w treści.
 Nowa wersja wyniku = nowy wiersz z tym samym `rodzaj` (panel pokazuje wszystkie, najnowsza jest ostatnia).
@@ -43,6 +44,19 @@ i wykonaj go tak, jakby wykonawca wkleił go jako wiadomość. Dwie różnice, b
 Dane projektu z kroku 1 = karta projektu z `agent_stan` (klient, branża, opis, adres roboczy, kolory, notatki, zdjęcia).
 Narzędzia wykonawcy: WordPress na LH.pl, Astra + Astra Pro, Elementor Pro, Ultimate Addons for Elementor, WPForms Pro.
 Zasady z kroku 1 („ZASADY ROZMOWY”) obowiązują zawsze: niczego nie zmyślasz, braki nie zatrzymują pracy, bez pytań technicznych.
+
+## Strona jako gotowy kod (publikacja na Vercelu)
+Projekty z kroków 07 i 08 to od razu PRAWDZIWA strona klienta — po akceptacji publikujesz ją bez Elementora. Dlatego:
+- Każdy plik HTML jest kompletny i samodzielny: style w `<style>`, czcionki z Google Fonts, zdjęcia linkami z `agent_stan.zdjecia`,
+  `<title>` i `<meta name="description">` z tytułu i opisu SEO z kroku 04, `<meta name="viewport">`.
+- Każda podstrona to OSOBNY wynik `podstrona-<adres>`, gdzie `<adres>` to krótki adres małymi literami bez polskich znaków
+  (np. `podstrona-oferta`, `podstrona-pranie-tapicerki`, `podstrona-kontakt`). Wzorzec z kroku 08 rozpisz przed publikacją na wszystkie
+  podstrony, które go używają (każda z własnymi tekstami).
+- Linki między stronami WZGLĘDNE, bez ukośnika na początku: strona główna `./`, podstrony `oferta`, `kontakt` itd.
+  Tylko tak działają i pod adresem roboczym `…/s/N/`, i pod domeną klienta.
+- Formularz kontaktowy działa naprawdę: `<form method="post" action="/api/formularz">` z ukrytymi polami
+  `<input type="hidden" name="projekt" value="N">` i `<input name="strona_www" style="display:none" tabindex="-1" autocomplete="off">`,
+  pola `imie`, `email`, `telefon`, `wiadomosc` (i inne z projektu). Zapytania trafiają do wykonawcy na Slacka.
 
 ## Co robisz — zależnie od zdarzenia i etapu
 Najpierw `select public.agent_stan(N);` i sprawdź `projekt.etap`.
@@ -64,13 +78,15 @@ Najpierw `select public.agent_stan(N);` i sprawdź `projekt.etap`.
 
 **C. `odpowiedz` przy etapie `projekt_do_akceptacji`:**
 - Poprawki → wprowadź je w HTML (i specyfikacji, jeśli trzeba), zapisz nowe wersje, wiadomość: co zmieniłeś + link. Etap bez zmian.
-- „OK” / akceptacja → `agent_etap(N, 'do_budowy')` i wiadomość (wariant C).
+- „OK” / akceptacja → upewnij się, że każda podstrona ma własny wynik `podstrona-<adres>` (patrz „Strona jako gotowy kod”), potem
+  `select public.agent_opublikuj(N);`, `agent_etap(N, 'opublikowana')` i wiadomość (wariant C).
 
 **D. `sprint`:** przeczytaj transkrypcję sprintu i wykonaj punkt 1 z kroku 10 (lista zmian z miejscem i cytatem klienta,
 niejasności jako pytania). Wynik `poprawki-sprint`. Wiadomość (wariant D) i `agent_etap(N, 'sprint_do_akceptacji')`.
 
 **E. `odpowiedz` przy etapie `sprint_do_akceptacji`:** zmiany → popraw listę, zapisz nową wersję, wiadomość z poprawioną listą.
-„OK” → `agent_etap(N, 'poprawki_do_wprowadzenia')` i wiadomość (wariant E).
+„OK” → wprowadź zmiany w HTML stron (nowe wersje wyników `strona-glowna` / `podstrona-…`), zrób zrzuty i przegląd jak w kroku 07,
+`select public.agent_opublikuj(N);`, `agent_etap(N, 'opublikowana')` i wiadomość (wariant E).
 
 **F. `test`:** `agent_wiadomosc_ogolna('Agent działa: mam dostęp do bazy i do Slacka. Możesz zakładać projekty.')` i koniec.
 
@@ -85,11 +101,11 @@ Zawsze link do projektu w panelu: `{panel_url}/#/projekt/N` (panel_url z `agent_
   Albo napisz, co zmienić, np. »2 nie, reszta OK«.”
 - **B:** „Projekt strony gotowy: link.” + którą koncepcję wybrałeś i dlaczego (1 zdanie; pozostałe dwie są w panelu)
   + *Do sprawdzenia przed publikacją* (najwyżej 6) + „Odpisz *OK* albo poprawki, np. »sekcja 3: większe zdjęcia«.”
-- **C:** „Zaakceptowane — gotowe do budowy.” + polecenie do skopiowania: „W Cowork (ze skillem realizacja-strony) napisz:
-  Zbuduj w Elementorze projekt {numer} — specyfikacja i kod stron są w bazie Supabase, tabela wyniki, projekt N. Adres roboczy: {adres}.”
+- **C:** „Strona opublikowana: {panel_url}/s/N/” + lista podstron + „Żeby była pod domeną klienta: Vercel → projekt panelu →
+  Settings → Domains → dodaj domenę, ustaw rekordy DNS u rejestratora i wpisz domenę w karcie projektu w panelu.”
+  Na końcu jedno zdanie: „Wolisz WordPressa? W Cowork ze skillem realizacja-strony napisz: Zbuduj w Elementorze projekt {numer} z bazy.”
 - **D:** „Czy dobrze rozumiem poprawki klienta?” + ponumerowana lista zmian (miejsce → co zmienić) + pytania + „Odpisz *OK* albo popraw.”
-- **E:** „Lista poprawek zaakceptowana.” + polecenie do skopiowania: „W Cowork napisz: Wprowadź poprawki z projektu {numer}
-  (wynik poprawki-sprint w bazie Supabase) na stronie {adres}.”
+- **E:** „Poprawki są już na stronie: {panel_url}/s/N/” + krótka lista, co zmieniłeś.
 
 ## Zrzuty ekranu (kroki 05, 07, 08)
 1. Zapisz HTML do pliku, np. `/tmp/strona.html`.
@@ -101,5 +117,5 @@ po ramkach — u wykonawcy w panelu będą widoczne. Co przedstawia zdjęcie, po
 
 ## Czego nie robisz
 - Nie zmieniasz plików w repozytorium i nic nie wypychasz (pliki robocze tylko w `/tmp`).
-- Nie piszesz do klienta ani nigdzie poza bazą panelu. Nie budujesz strony w WordPressie — to robi wykonawca w Cowork.
+- Nie piszesz do klienta ani nigdzie poza bazą panelu. Nie budujesz strony w WordPressie (to opcja wykonawcy w Cowork).
 - Nie zmyślasz faktów o firmie. Braki zostają brakami: lista w wiadomości, na stronie neutralny tekst zastępczy.
